@@ -18,6 +18,7 @@
 // network, no model calls. Iteration order is insertion order / explicit sort.
 
 import type { Batch, Bot, BotState, OrderInput, Pubkey } from './vendor/makefun-bot.ts';
+import { concentrationOk, sellShare } from './risk.ts';
 
 export type Leg = 'dip' | 'run' | 'grad';
 
@@ -69,9 +70,8 @@ export interface Features {
 }
 
 export function classify(f: Features, p: Params): { leg: Leg; score: number } | null {
-  const gross = f.buySol + f.sellSol;
-  if (gross <= 0 || f.sellSol / gross > p.maxSellShare) return null;
-  if (f.maxBuyerShare > p.maxBuyerShare) return null;
+  if (sellShare(f.buySol, f.sellSol) > p.maxSellShare) return null;
+  if (!concentrationOk(f.maxBuyerShare, p.maxBuyerShare)) return null;
   // Graduation leg first: closest to completion with live broad demand.
   if (f.rqSol >= p.gradMinRq && f.rqSol < 85 && f.buyers150 >= p.gradMinBuyers &&
       f.flow150Sol >= p.gradMinFlow && f.nearHigh >= 0.9 && f.lastIsBuy) {
