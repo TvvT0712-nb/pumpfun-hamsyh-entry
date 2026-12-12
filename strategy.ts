@@ -19,6 +19,7 @@
 
 import type { Batch, Bot, BotState, OrderInput, Pubkey } from './vendor/makefun-bot.ts';
 import { concentrationOk, sellShare } from './risk.ts';
+import { drawdownFrom, nearHighRatio, reboundFrom } from './features.ts';
 
 export type Leg = 'dip' | 'run' | 'grad';
 
@@ -192,12 +193,12 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
     const hi = c.hiPrice > 0 ? c.hiPrice : price;
     return {
       ageSlots: now - c.createdSlot, rqSol,
-      drawdown: hi > 0 ? 1 - price / hi : 0, hiRqSol: c.hiRq,
+      drawdown: drawdownFrom(hi, price), hiRqSol: c.hiRq,
       flowNetSol: buySol - sellSol, buyers: byUser.size, buys, buySol, sellSol,
       maxBuyerShare: buySol > 0 ? top / buySol : 1,
       priceUpWindow: firstPrice > 0 ? price / firstPrice - 1 : 0,
-      nearHigh: hi > 0 ? price / hi : 0,
-      rebound: c.loPrice > 0 ? price / c.loPrice - 1 : 0,
+      nearHigh: nearHighRatio(hi, price),
+      rebound: reboundFrom(c.loPrice, price),
       lastIsBuy, flow150Sol: buy150 - sell150, buyers150: buyers150Set.size,
     };
   }
